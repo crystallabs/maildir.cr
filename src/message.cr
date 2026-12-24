@@ -183,7 +183,8 @@ class Maildir
     {% for name, flag in FLAG_NAMES %}
       # Returns true if the message carries the "{{ flag.id }}" ({{ name.id }}) flag.
       def {{ name.id }}?
-        flags.includes?({{ flag }})
+        # Same as flags.includes?, but without allocating the array
+        (info = @info) ? info.lchop(INFO).includes?({{ flag }}) : false
       end
 
       # Adds the "{{ flag.id }}" ({{ name.id }}) flag to the message.
