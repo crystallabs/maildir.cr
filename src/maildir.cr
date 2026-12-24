@@ -315,7 +315,8 @@ class Maildir
   end
 
   # Returns an array of keys in dir. If +flags+ is not nil, only messages whose
-  # info part is exactly ":2,<flags>" are returned.
+  # info part is exactly ":2,<flags>" are returned. Empty +flags+ also match
+  # messages without an info part, which other programs may leave in "cur".
   protected def get_dir_listing(dir : String, flags : String? = nil)
     keys = [] of String
     dir_path = File.join(path, dir)
@@ -325,7 +326,9 @@ class Maildir
 
     Dir.each_child(dir_path) do |name|
       next if name.starts_with?('.') # Skip dotfiles, as Dir.glob("*") would
-      next if suffix && !name.ends_with?(suffix)
+      if suffix && !name.ends_with?(suffix)
+        next if !flags.try(&.empty?) || name.includes?(Maildir::Message::COLON)
+      end
       keys << File.join(dir, name)
     end
 

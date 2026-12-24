@@ -98,6 +98,14 @@ describe Maildir do
       maildir.list("cur", {:flags => ""}).size.should eq 0
     end
 
+    it "counts cur messages without an info part as having no flags" do
+      maildir = temp_maildir
+      ["a", "b:2,", "c:2,S"].each { |name| File.write(File.join(maildir.cur_path, name), "") }
+
+      maildir.list("cur", {:flags => ""}).map(&.key).should eq ["cur/a", "cur/b:2,"]
+      maildir.list("cur", {:flags => "S"}).map(&.key).should eq ["cur/c:2,S"]
+    end
+
     it "raises ArgumentError for an unknown directory" do
       maildir = temp_maildir
       expect_raises(ArgumentError) { maildir.list("bogus") }
