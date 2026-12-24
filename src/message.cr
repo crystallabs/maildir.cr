@@ -131,18 +131,23 @@ class Maildir
     # written to a file of its own in "tmp", flushed if `Maildir.fsync?` says so,
     # and renamed over the existing file. A concurrent reader therefore sees
     # either the old or the new message, never a partial one, and of several
-    # concurrent rewrites the last one wins. Can only be called on messages in "new" or "cur"; raises
+    # concurrent rewrites the last one wins. The file's permissions are kept.
+    # Can only be called on messages in "new" or "cur"; raises
     # File::NotFoundError if the message is gone.
     #
     # Returns the message's key.
     def rewrite(data)
       raise "Can only rewrite messages in new or cur" if "tmp" == @dir
-      raise File::NotFoundError.new("Message is gone", file: path) unless File.exists?(path)
+      permissions = File.info(path).permissions # Raises if the message is gone
 
       # Not our own unique name, which a concurrent rewrite would be using too
       tmp_path = File.join(@maildir.tmp_path, Maildir::UniqueName.create)
       begin
+        # Create the file private, so that the data of a private message can't be
+        # read by others while it is being written
+        File.write(tmp_path, "", 0o600)
         serializer.dump(data, tmp_path)
+        File.chmod(tmp_path, permissions)
         # Look again, as writing takes a while: if the message was renamed or
         # deleted meanwhile, the rename below would bring back its old name. This
         # can't rule that out without locks, but makes it far less likely.

@@ -260,6 +260,22 @@ describe Maildir::Message do
     end
   end
 
+  describe "#rewrite permissions" do
+    it "keeps the message's permissions, never exposing the new data" do
+      maildir = temp_maildir
+      serializer = PathRecordingSerializer.new
+      maildir.serializer = serializer
+      message = maildir.add("first")
+
+      {0o600, 0o400, 0o664}.each do |mode|
+        File.chmod(message.path, mode)
+        message.rewrite("second")
+        File.info(message.path).permissions.value.should eq mode
+        serializer.modes.last.should eq 0o600 # While being written
+      end
+    end
+  end
+
   describe "#rewrite in parallel" do
     it "doesn't share its temporary file with another rewrite of the message" do
       maildir = temp_maildir

@@ -15,13 +15,14 @@ class CountingSerializer < Maildir::Serializer::Base
   end
 end
 
-# A serializer that records the paths it wrote to.
+# A serializer that records the paths it wrote to, and the files' permissions.
 class PathRecordingSerializer < Maildir::Serializer::Base
   getter paths = [] of String
+  getter modes = [] of Int16 | Int32 | UInt32
 
   def dump(data, path)
     @paths << path
-    super
+    super.tap { @modes << File.info(path).permissions.value }
   end
 end
 
