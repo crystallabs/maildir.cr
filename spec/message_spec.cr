@@ -299,6 +299,21 @@ describe Maildir::Message do
     end
   end
 
+  describe "a rename which fails for another reason" do
+    it "raises and keeps the old dir and info" do
+      maildir = temp_maildir
+      message = maildir.add("body")
+      key = message.key
+
+      # A directory in the way makes the rename fail with EISDIR
+      Dir.mkdir(File.join(maildir.cur_path, "#{message.unique_name}:2,"))
+
+      expect_raises(File::Error) { message.process }
+      message.key.should eq key
+      message.data.should eq "body"
+    end
+  end
+
   describe "#data" do
     it "raises File::NotFoundError when the file is gone" do
       maildir = temp_maildir

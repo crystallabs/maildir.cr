@@ -271,8 +271,9 @@ class Maildir
       chars.map!(&.upcase).sort!.uniq!.join
     end
 
-    # Renames the message. Returns the new key if successful, false otherwise,
-    # in which case the message keeps its old dir and info.
+    # Renames the message. Returns the new key if successful, false if the file
+    # is missing. Any other failure raises. Unless the rename succeeded, the
+    # message keeps its old dir and info.
     protected def rename(new_dir, new_info = nil)
       old_dir, old_info, old_path = @dir, @info, path
 
@@ -282,8 +283,9 @@ class Maildir
       begin
         File.rename(old_path, path) unless old_path == path
         key
-      rescue File::NotFoundError
+      rescue e
         @dir, @info = old_dir, old_info
+        raise e unless e.is_a?(File::NotFoundError)
         false
       end
     end
