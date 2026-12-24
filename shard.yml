@@ -10,7 +10,5 @@ license: AGPL-3.0
 
 development_dependencies:
   ameba:
-    # Tracking master: the last release (1.6.4) no longer compiles against
-    # current Crystal, which removed Crystal::Lexer#next_string_array_token.
     github: crystal-ameba/ameba
-    branch: master
+    version: ~> 1.7.1
