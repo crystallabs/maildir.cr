@@ -186,8 +186,9 @@ class Maildir
       raise ArgumentError.new "Invalid folder name: #{name.inspect}"
     end
 
-    # A folder is only recognized as one inside of an actual maildir
-    root.create_directories if create
+    # A folder is only recognized as one inside of an actual maildir, and only
+    # reachable through #folders if all of its parents exist
+    create_with_parents if create
 
     components.reduce(self) { |maildir, component| maildir.child_folder(component, create) }
   end
@@ -219,6 +220,12 @@ class Maildir
     end
 
     maildirs.sort!
+  end
+
+  # Creates the directories of this maildir and of all the maildirs above it.
+  protected def create_with_parents : Nil
+    parent.try(&.create_with_parents)
+    create_directories
   end
 
   # Returns the maildir for an immediate subfolder of this one.

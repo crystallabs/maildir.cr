@@ -78,6 +78,15 @@ describe "Maildir folders" do
       Dir.exists?(File.join(maildir.path, ".a", "cur")).should be_true
     end
 
+    it "creates the folder it is called on, and that one's parents" do
+      maildir = temp_maildir
+      maildir.folder("a.b", false).folder("x")
+
+      maildir.folders.map(&.folder_name).should eq ["a"]
+      maildir.folder("a", false).folders.map(&.folder_name).should eq ["a.b"]
+      maildir.folder("a.b", false).folders.map(&.folder_name).should eq ["a.b.x"]
+    end
+
     it "keeps nested folders flat in the root, not inside their parent" do
       maildir = temp_maildir
       nested = maildir.folder("a").folder("x")
