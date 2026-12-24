@@ -128,10 +128,10 @@ class Maildir
     end
 
     # Replaces the message's contents on disk, atomically: the new data is
-    # written to a file of the same unique name in "tmp", flushed if
-    # `Maildir.fsync?` says so, and renamed over the existing file. A concurrent
-    # reader therefore sees either the old or the new message, never a partial
-    # one. Can only be called on messages in "new" or "cur"; raises
+    # written to a file of its own in "tmp", flushed if `Maildir.fsync?` says so,
+    # and renamed over the existing file. A concurrent reader therefore sees
+    # either the old or the new message, never a partial one, and of several
+    # concurrent rewrites the last one wins. Can only be called on messages in "new" or "cur"; raises
     # File::NotFoundError if the message is gone.
     #
     # Returns the message's key.
@@ -139,9 +139,19 @@ class Maildir
       raise "Can only rewrite messages in new or cur" if "tmp" == @dir
       raise File::NotFoundError.new("Message is gone", file: path) unless File.exists?(path)
 
-      tmp_path = File.join(@maildir.tmp_path, @unique_name)
-      serializer.dump(data, tmp_path)
-      File.rename(tmp_path, path)
+      # Not our own unique name, which a concurrent rewrite would be using too
+      tmp_path = File.join(@maildir.tmp_path, Maildir::UniqueName.create)
+      begin
+        serializer.dump(data, tmp_path)
+        # Look again, as writing takes a while: if the message was renamed or
+        # deleted meanwhile, the rename below would bring back its old name. This
+        # can't rule that out without locks, but makes it far less likely.
+        raise File::NotFoundError.new("Message is gone", file: path) unless File.exists?(path)
+        File.rename(tmp_path, path)
+      rescue e
+        guard { File.delete(tmp_path) }
+        raise e
+      end
       key
     end
 

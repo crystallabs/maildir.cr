@@ -15,6 +15,27 @@ class CountingSerializer < Maildir::Serializer::Base
   end
 end
 
+# A serializer that records the paths it wrote to.
+class PathRecordingSerializer < Maildir::Serializer::Base
+  getter paths = [] of String
+
+  def dump(data, path)
+    @paths << path
+    super
+  end
+end
+
+# A serializer that runs a block after each write, standing in for another
+# process acting at that moment.
+class CallbackSerializer < Maildir::Serializer::Base
+  def initialize(&@callback : -> Maildir::Message | String | Bool)
+  end
+
+  def dump(data, path)
+    super.tap { @callback.call }
+  end
+end
+
 # Create a fresh, isolated maildir in a unique temp directory.
 def temp_maildir
   dir = File.join(Dir.tempdir, "maildir_test_#{Process.pid}_#{TEMP_MAILDIRS.size}")

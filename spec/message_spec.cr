@@ -260,6 +260,31 @@ describe Maildir::Message do
     end
   end
 
+  describe "#rewrite in parallel" do
+    it "doesn't share its temporary file with another rewrite of the message" do
+      maildir = temp_maildir
+      serializer = PathRecordingSerializer.new
+      maildir.serializer = serializer
+      message = maildir.add("first")
+
+      message.rewrite("second")
+      message.rewrite("third")
+      serializer.paths.uniq.size.should eq 3
+    end
+
+    it "doesn't resurrect a message which moved away while it was written" do
+      maildir = temp_maildir
+      message = maildir.add("first")
+      other = maildir.get(message.key)
+      maildir.serializer = CallbackSerializer.new { other.process }
+
+      expect_raises(File::NotFoundError) { message.rewrite("second") }
+      maildir.list("new").should be_empty
+      maildir.list("tmp").should be_empty
+      other.data.should eq "first"
+    end
+  end
+
   describe "#move_to" do
     it "moves the file into another maildir, keeping dir, unique name and info" do
       maildir = temp_maildir
