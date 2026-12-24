@@ -174,6 +174,15 @@ describe "Maildir folders" do
     end
   end
 
+  describe "#parent of an oddly named folder" do
+    it "is the root when there is no name before the separator" do
+      maildir = temp_maildir
+      parent = Maildir.new(File.join(maildir.path, "..b")).parent
+      parent.should eq maildir
+      parent.try(&.folder?).should be_false
+    end
+  end
+
   describe "messages" do
     it "keeps the messages of each folder separate from the root's" do
       maildir = maildir_with_folders

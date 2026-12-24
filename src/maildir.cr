@@ -167,7 +167,8 @@ class Maildir
   # The maildir this folder is nested in, or nil for a root maildir.
   def parent : Maildir?
     return unless name = folder_name
-    if separator = name.rindex(FOLDER_SEPARATOR)
+    separator = name.rindex(FOLDER_SEPARATOR)
+    if separator && separator > 0
       root.folder_at(name[0, separator])
     else
       root
