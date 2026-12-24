@@ -114,6 +114,19 @@ describe Maildir::Message do
       message.flags.should eq ["F", "S"]
     end
 
+    it "leaves existing lowercase flags alone when adding or removing others" do
+      # Dovecot stores custom keywords as lowercase letters
+      maildir = temp_maildir
+      message = maildir.add("body")
+      message.process
+      message.info = "2,Fab"
+
+      message.add_flag("s")
+      message.info.should eq "2,FSab"
+      message.remove_flag("F")
+      message.info.should eq "2,Sab"
+    end
+
     it "supports adding arbitrary-letter flags" do
       maildir = temp_maildir
       message = maildir.add("body")

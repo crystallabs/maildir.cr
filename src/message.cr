@@ -198,12 +198,15 @@ class Maildir
       self.info = INFO + normalize_flags(flags)
     end
 
-    # Adds one or more flags to a message.
+    # Adds one or more flags to a message. The added flags are uppercased, but
+    # those already present are kept as they are: lowercase letters are used by
+    # other programs (e.g. for Dovecot's keywords) and are not ours to change.
     # Returns the message's key if successful, false otherwise.
     #
     # flag:: String or Enumerable of flags
     def add_flag(flag)
-      self.flags = flags.join + normalize_flags(flag)
+      chars = flags.join.chars + normalize_flags(flag).chars
+      self.info = INFO + chars.sort!.uniq!.join
     end
 
     # Removes flags from a message.
@@ -213,7 +216,7 @@ class Maildir
     def remove_flag(flags)
       removed = normalize_flags(flags)
       return key if removed.empty?
-      self.flags = self.flags.reject { |flag| removed.includes?(flag.upcase) }
+      self.info = INFO + self.flags.reject { |flag| removed.includes?(flag.upcase) }.join
     end
 
     # Returns the filename of the message
