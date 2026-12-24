@@ -33,6 +33,15 @@ describe Maildir::Message do
       maildir.list("cur").map(&.key).should eq [key]
     end
 
+    it "keeps the flags of a message which already carries them in new" do
+      maildir = temp_maildir
+      File.write(File.join(maildir.new_path, "unique:2,FS"), "body")
+      message = maildir.get("new/unique:2,FS")
+
+      message.process.should eq "cur/unique:2,FS"
+      message.flags.should eq ["F", "S"]
+    end
+
     it "refuses to process a message which is still in tmp" do
       maildir = temp_maildir
       message = Maildir::Message.new(maildir)
