@@ -95,7 +95,9 @@ class Maildir
 
     # Writes data to disk. Can only be called on messages instantiated without
     # a key (which haven't been written to disk). After successfully writing
-    # to disk, rename the message to the new dir
+    # to disk, rename the message to the new dir. Raises File::NotFoundError if
+    # that fails because the file or the new dir is missing, so that a message
+    # which wasn't delivered can't be mistaken for one that was.
     #
     # Returns the message's key
     def write(data)
@@ -104,7 +106,7 @@ class Maildir
       # Write out contents to tmp
       serializer.dump(data, path)
 
-      rename("new")
+      rename("new") || raise File::NotFoundError.new("Message could not be delivered into new", file: path)
     end
 
     # Moves a message from new to cur, adding the default info unless it already

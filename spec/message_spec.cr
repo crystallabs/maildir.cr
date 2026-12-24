@@ -58,6 +58,12 @@ describe Maildir::Message do
       expect_raises(Exception, /Can only write/) { message.write("again") }
     end
 
+    it "raises when the written message can't be delivered into new" do
+      maildir = temp_maildir
+      Dir.delete(maildir.new_path)
+      expect_raises(File::NotFoundError) { maildir.add("body") }
+    end
+
     it "raises when constructed with an invalid state" do
       maildir = temp_maildir
       expect_raises(ArgumentError) { Maildir::Message.new(maildir, "bogus/key") }
