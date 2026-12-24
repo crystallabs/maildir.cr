@@ -92,6 +92,32 @@ describe "Maildir folders" do
       Dir.exists?(folder.path).should be_false
     end
 
+    it "uses the same layout when the root doesn't exist on disk" do
+      base = File.join(Dir.tempdir, "maildir_noroot_#{Process.pid}")
+      FileUtils.rm_rf(base)
+      TEMP_MAILDIRS << base
+      maildir = Maildir.new(base, false)
+
+      nested = maildir.folder("a.x", false)
+      nested.path.should eq File.join(maildir.path, ".a.x", "")
+      nested.folder_name.should eq "a.x"
+      nested.parent.should eq maildir.folder("a", false)
+      Dir.exists?(base).should be_false
+    end
+
+    it "creates a missing root along with the folder" do
+      base = File.join(Dir.tempdir, "maildir_newroot_#{Process.pid}")
+      FileUtils.rm_rf(base)
+      TEMP_MAILDIRS << base
+      maildir = Maildir.new(base, false)
+      folder = maildir.folder("a")
+
+      Maildir.maildir?(maildir.path).should be_true
+      File.exists?(File.join(folder.path, Maildir::FOLDER_MARKER)).should be_true
+      Maildir.new(folder.path, false).folder?.should be_true
+      maildir.folders.should eq [folder]
+    end
+
     it "rejects names that would escape or confuse the layout" do
       maildir = temp_maildir
       ["", ".", ".a", "a.", "a..x", "a/x", "../x"].each do |name|

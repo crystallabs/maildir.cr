@@ -168,14 +168,14 @@ class Maildir
   def parent : Maildir?
     return unless name = folder_name
     if separator = name.rindex(FOLDER_SEPARATOR)
-      Maildir.new(File.join(root.path, FOLDER_PREFIX + name[0, separator]), false)
+      root.folder_at(name[0, separator])
     else
       root
     end
   end
 
   # Returns the maildir for the named subfolder of this one, creating the
-  # directories of the whole chain unless +create+ is false. Names nest with a
+  # directories of the whole chain, root included, unless +create+ is false. Names nest with a
   # dot, so these two are the same folder:
   #   maildir.folder("a.x")
   #   maildir.folder("a").folder("x")
@@ -185,6 +185,9 @@ class Maildir
       raise ArgumentError.new "Invalid folder name: #{name.inspect}"
     end
 
+    # A folder is only recognized as one inside of an actual maildir
+    root.create_directories if create
+
     components.reduce(self) { |maildir, component| maildir.child_folder(component, create) }
   end
 
@@ -193,6 +196,7 @@ class Maildir
   # which actually hold a maildir count; a stray dot-directory in the root
   # (say ".git") is not a folder.
   def folders : Array(Maildir)
+    root = self.root
     root_path = root.path
     prefix = folder_name.try { |own_name| "#{own_name}#{FOLDER_SEPARATOR}" } || ""
 
@@ -208,10 +212,9 @@ class Maildir
       rest = name.lchop(prefix)
       next if rest.empty? || rest.includes?(FOLDER_SEPARATOR)
 
-      folder_path = File.join(root_path, entry)
-      next unless Maildir.maildir?(folder_path)
+      next unless Maildir.maildir?(File.join(root_path, entry))
 
-      maildirs << Maildir.new(folder_path, false)
+      maildirs << root.folder_at(name)
     end
 
     maildirs.sort!
@@ -220,8 +223,21 @@ class Maildir
   # Returns the maildir for an immediate subfolder of this one.
   protected def child_folder(name : String, create) : Maildir
     full_name = (own_name = folder_name) ? "#{own_name}#{FOLDER_SEPARATOR}#{name}" : name
-    Maildir.new(File.join(root.path, FOLDER_PREFIX + full_name), create)
+    folder = root.folder_at(full_name)
+    folder.create_directories if create
+    folder
   end
+
+  # Returns the folder with the given full name, for a root maildir. It is
+  # marked as a folder outright, because #folder? would have to find the root on
+  # disk to tell, and it need not exist there yet.
+  protected def folder_at(full_name : String) : Maildir
+    folder = Maildir.new(File.join(path, FOLDER_PREFIX + full_name), false)
+    folder.folder = true
+    folder
+  end
+
+  protected setter folder : Bool?
 
   # The path without its trailing separator
   private def bare_path
