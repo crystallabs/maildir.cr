@@ -239,7 +239,7 @@ message = maildir.add(my_data) # writes {"foo":null,"my_array":[1,2,3]}
 message.data == my_data # => true
 ```
 
-It is trivial to create a custom serializer. Just implement the following two methods:
+It is trivial to create a custom serializer. Just subclass `Maildir::Serializer::Base` and implement the following two methods:
 
 ```crystal
 load(path)
